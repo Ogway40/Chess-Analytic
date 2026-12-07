@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess-Analytic</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23e9e4d6'/%3E%3Cpath d='M8 0h5a3 3 0 0 1 3 3v5H8zM0 8h8v8H3a3 3 0 0 1-3-3z' fill='%235f8399'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand"><span class="brand-mark" aria-hidden="true"></span>Chess-Analytic</span>
+    <div class="session" id="session" hidden>
+      <span class="me" id="me"></span>
+      <button class="btn ghost small" id="logout" type="button">Quitter</button>
+    </div>
+  </header>
+  <div class="notices" id="notices" aria-live="polite"></div>
+  <main id="app"></main>
+  <div class="toast" id="toast" role="alert" hidden></div>
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,764 @@
+:root {
+  --bg: #15171b;
+  --panel: #1e2127;
+  --panel-raised: #282c34;
+  --line: #343946;
+  --text: #ebe9e4;
+  --muted: #9aa1ad;
+  --accent: #e8a33d;
+  --accent-ink: #20160a;
+  --danger: #e2604f;
+  --good: #63b77c;
+  --square-light: #e9e4d6;
+  --square-dark: #5f8399;
+  --piece-light: #fdfcf8;
+  --piece-dark: #24272d;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 24px;
+}
+
+h2 {
+  font-size: 17px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small-text {
+  font-size: 13px;
+}
+
+/* --- Barre du haut ---------------------------------------------------------- */
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 52px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.brand-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: conic-gradient(var(--square-dark) 25%, var(--square-light) 0 50%, var(--square-dark) 0 75%, var(--square-light) 0);
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.me {
+  font-weight: 600;
+}
+
+/* --- Éléments communs ------------------------------------------------------- */
+
+.card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.btn {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--muted);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn:focus-visible,
+.san:focus-visible,
+.row-button:focus-visible,
+.input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.btn.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.btn.ghost {
+  background: transparent;
+}
+
+.btn.danger {
+  color: var(--danger);
+}
+
+.btn.danger.armed {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
+
+.btn.small {
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--panel-raised);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tag.warn {
+  background: rgba(226, 96, 79, 0.18);
+  color: var(--danger);
+}
+
+.input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.error {
+  color: var(--danger);
+  font-size: 14px;
+}
+
+/* --- Bandeaux et messages --------------------------------------------------- */
+
+/* Flottent sous la barre du haut, sans décaler le plateau. */
+.notices {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  transform: translateX(-50%);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.notice.warn {
+  border-color: var(--danger);
+  padding-right: 16px;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* --- Connexion -------------------------------------------------------------- */
+
+#app {
+  padding: 24px;
+}
+
+.login {
+  max-width: 400px;
+  margin: 10vh auto 0;
+}
+
+.login .card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px;
+}
+
+/* --- Salon ------------------------------------------------------------------ */
+
+.lobby {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: start;
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+/* Dans le salon, on laisse la place aux bandeaux affichés en haut. */
+.has-notices .lobby {
+  padding-top: 48px;
+}
+
+.lobby h2 {
+  margin-bottom: 12px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--panel-raised);
+}
+
+.row-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row-button {
+  border: 1px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.row-button:hover {
+  border-color: var(--muted);
+}
+
+.row-button .small-text {
+  font-weight: 400;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--square-dark);
+  color: #fff;
+  font-weight: 700;
+}
+
+.result {
+  flex: none;
+  min-width: 44px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--bg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.chevron {
+  color: var(--muted);
+  font-size: 20px;
+}
+
+.empty {
+  padding: 10px 2px;
+  color: var(--muted);
+}
+
+/* --- Partie ----------------------------------------------------------------- */
+
+.game {
+  /* Le plateau prend toute la hauteur disponible, sans déborder de l'écran. */
+  --board: min(calc(100vh - 190px), calc(100vw - 400px), 760px);
+  --cell: calc(var(--board) / 8);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.board-column {
+  width: var(--board);
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  color: var(--muted);
+}
+
+.player.to-move {
+  color: var(--text);
+}
+
+.player-name {
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.side-dot.white {
+  background: var(--piece-light);
+}
+
+.side-dot.black {
+  background: var(--piece-dark);
+}
+
+.turn {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.board {
+  position: relative;
+  width: var(--board);
+  height: var(--board);
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.squares {
+  display: grid;
+  grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  width: 100%;
+  height: 100%;
+}
+
+.square {
+  position: relative;
+}
+
+.square.light {
+  background: var(--square-light);
+}
+
+.square.dark {
+  background: var(--square-dark);
+}
+
+.square.movable {
+  cursor: grab;
+}
+
+/* Teinte de la case : dernier coup, pièce choisie, roi en échec. */
+.square.last::before,
+.square.selected::before,
+.square.check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.square.last::before {
+  background: rgba(255, 204, 51, 0.6);
+}
+
+.square.selected::before {
+  background: rgba(240, 160, 30, 0.78);
+}
+
+.square.check::before {
+  background: radial-gradient(circle, rgba(228, 52, 40, 0.95) 0%, rgba(228, 52, 40, 0.55) 50%, rgba(228, 52, 40, 0) 78%);
+}
+
+/* Coups possibles de la pièce choisie : un point, ou un anneau sur une prise. */
+.square.hint::after,
+.square.hint-capture::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.square.hint::after {
+  width: 30%;
+  height: 30%;
+  background: rgba(20, 26, 32, 0.3);
+}
+
+.square.hint-capture::after {
+  width: 92%;
+  height: 92%;
+  border: calc(var(--cell) * 0.09) solid rgba(20, 26, 32, 0.3);
+}
+
+.square.hover {
+  box-shadow: inset 0 0 0 calc(var(--cell) * 0.06) rgba(255, 255, 255, 0.8);
+}
+
+.coord {
+  position: absolute;
+  z-index: 1;
+  font-size: calc(var(--cell) * 0.17);
+  font-weight: 700;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.coord.rank {
+  top: 4%;
+  left: 5%;
+}
+
+.coord.file {
+  right: 6%;
+  bottom: 4%;
+}
+
+.square.light .coord {
+  color: var(--square-dark);
+}
+
+.square.dark .coord {
+  color: var(--square-light);
+}
+
+.piece {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-family: "Segoe UI Symbol", "Noto Sans Symbols2", "Noto Sans Symbols", "DejaVu Sans", "Apple Symbols", "Arial Unicode MS", sans-serif;
+  font-size: calc(var(--cell) * 0.8);
+  font-weight: 400;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.piece.white {
+  color: var(--piece-light);
+}
+
+.piece.white::after {
+  content: attr(data-outline);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--piece-dark);
+}
+
+.piece.black {
+  color: var(--piece-dark);
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+.piece.lifted {
+  opacity: 0.3;
+}
+
+.piece.ghost {
+  position: fixed;
+  inset: auto;
+  z-index: 50;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.35));
+}
+
+.marks {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.promotion {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(12, 14, 18, 0.6);
+}
+
+.promotion-box {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: center;
+}
+
+.promotion-box p {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+
+.promotion-choices {
+  display: flex;
+  gap: 8px;
+}
+
+.promotion-choice {
+  position: relative;
+  width: var(--cell);
+  height: var(--cell);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--square-dark);
+  cursor: pointer;
+}
+
+.promotion-choice:hover {
+  background: var(--accent);
+}
+
+/* --- Panneau latéral -------------------------------------------------------- */
+
+.side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  width: 320px;
+  height: calc(var(--board) + 80px);
+  min-height: 420px;
+}
+
+.status h2 {
+  font-size: 20px;
+}
+
+.status p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.status.active h2,
+.status.win h2 {
+  color: var(--good);
+}
+
+.status.loss h2 {
+  color: var(--danger);
+}
+
+.timeline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+
+.moves {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  list-style: none;
+}
+
+.moves li {
+  display: grid;
+  grid-template-columns: 40px 1fr 1fr;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.moves li:nth-child(even) {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.moves li.empty {
+  display: block;
+  padding: 10px;
+}
+
+.number {
+  padding-right: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.san {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.san:hover {
+  background: var(--panel-raised);
+}
+
+.san.current {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.nav-button {
+  padding: 4px 0 7px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.actions .btn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.help {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+/* --- Petits écrans ---------------------------------------------------------- */
+
+@media (max-width: 860px) {
+  #app {
+    padding: 12px;
+  }
+
+  .lobby {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game {
+    --board: min(calc(100vw - 24px), calc(100vh - 170px));
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .side {
+    width: 100%;
+    max-width: var(--board);
+    height: 380px;
+    min-height: 0;
+  }
+}
