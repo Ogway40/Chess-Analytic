@@ -8,10 +8,21 @@ const REASONS = {
   repetition: 'par triple répétition',
   fifty_moves: 'par la règle des 50 coups',
   insufficient_material: 'par manque de matériel',
+  // Parties importées (jouées à la pendule sur un autre site).
+  time: 'au temps',
+  agreement: 'par accord mutuel',
+  time_insufficient: 'au temps, matériel insuffisant',
 };
+
+const SOURCES = { 'chess.com': 'Chess.com', lichess: 'Lichess', pgn: 'PGN' };
 
 export function reasonLabel(reason) {
   return REASONS[reason] ?? '';
+}
+
+// D'où vient une partie importée ; rien pour une partie jouée ici.
+export function sourceLabel(source) {
+  return SOURCES[source] ?? '';
 }
 
 export function resultLabel(result) {

@@ -25,6 +25,7 @@ export class Board {
     this.drag = null; // pièce en cours de déplacement
     this.drawing = null; // flèche en cours de tracé
     this.promotion = null; // fenêtre de choix de promotion
+    this.badge = null; // pastille posée sur une case : { square, symbol, color, title }
 
     this.squares = new Map(); // "e4" -> élément
     this.grid = h('div', { class: 'squares' });
@@ -75,6 +76,14 @@ export class Board {
     this.setOrientation(this.orientation === 'w' ? 'b' : 'w');
   }
 
+  // Annotations posées par l'écran, et non par l'utilisateur : une pastille sur
+  // une case (appréciation d'un coup) et des flèches (coups du moteur).
+  annotate({ badge = null, arrows = [] } = {}) {
+    this.badge = badge;
+    this.renderBadge();
+    this.marks.setHints(arrows);
+  }
+
   // --- Géométrie --------------------------------------------------------------
 
   // Colonne et ligne d'affichage (0 à 7 depuis le coin haut gauche) -> case.
@@ -123,7 +132,17 @@ export class Board {
       if (piece) node.append(pieceElement(piece));
     }
     this.renderHighlights();
+    this.renderBadge();
     this.marks.render();
+  }
+
+  renderBadge() {
+    this.el.querySelector('.badge')?.remove();
+    const node = this.badge && this.squares.get(this.badge.square);
+    if (!node) return;
+    const badge = h('span', { class: 'badge', title: this.badge.title }, this.badge.symbol);
+    badge.style.background = this.badge.color;
+    node.append(badge);
   }
 
   renderHighlights() {

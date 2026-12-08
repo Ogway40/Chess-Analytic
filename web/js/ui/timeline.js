@@ -17,6 +17,7 @@ export class Timeline {
   constructor({ onChange }) {
     this.onChange = onChange; // appelé avec le nouveau `ply`
     this.moves = [];
+    this.notes = [];
     this.ply = 0;
 
     this.list = h('ol', {
@@ -35,8 +36,10 @@ export class Timeline {
     this.el = h('div', { class: 'timeline' }, this.list, h('div', { class: 'nav' }, Object.values(this.buttons)));
   }
 
-  setMoves(moves, ply) {
+  // `notes[i]`, facultatif, annote le coup i : { symbol, color, title }.
+  setMoves(moves, ply, notes = []) {
     this.moves = moves;
+    this.notes = notes;
     this.ply = Math.max(0, Math.min(ply, moves.length));
     this.renderList();
     this.refresh();
@@ -74,8 +77,8 @@ export class Timeline {
           'li',
           {},
           h('span', { class: 'number' }, `${index / 2 + 1}.`),
-          moveButton(this.moves[index], index + 1),
-          this.moves[index + 1] ? moveButton(this.moves[index + 1], index + 2) : null,
+          moveButton(this.moves[index], index + 1, this.notes[index]),
+          this.moves[index + 1] ? moveButton(this.moves[index + 1], index + 2, this.notes[index + 1]) : null,
         ),
       );
     }
@@ -104,8 +107,13 @@ export class Timeline {
   }
 }
 
-function moveButton(move, ply) {
-  const button = h('button', { class: 'san', type: 'button' }, move.san);
+function moveButton(move, ply, note) {
+  const button = h('button', { class: 'san', type: 'button', title: note?.title }, move.san);
+  if (note) {
+    const glyph = h('span', { class: 'glyph' }, note.symbol);
+    glyph.style.background = note.color;
+    button.append(glyph);
+  }
   button.dataset.ply = ply;
   return button;
 }

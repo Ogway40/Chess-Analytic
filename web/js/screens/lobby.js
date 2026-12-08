@@ -1,10 +1,10 @@
-// Salon : joueurs connectés à défier, et parties déjà jouées à relire.
+// Salon : joueurs connectés à défier, parties déjà jouées ou importées à relire.
 
 import { h } from '../dom.js';
-import { dateLabel, reasonLabel, resultLabel } from '../labels.js';
+import { dateLabel, reasonLabel, resultLabel, sourceLabel } from '../labels.js';
 
 export class LobbyScreen {
-  constructor({ onChallenge, onCancel, onOpenGame }) {
+  constructor({ onChallenge, onCancel, onOpenGame, onAnalyse, onImport }) {
     this.actions = { onChallenge, onCancel, onOpenGame };
     this.players = h('ul', { class: 'rows' });
     this.games = h('ul', { class: 'rows' });
@@ -12,7 +12,25 @@ export class LobbyScreen {
       'section',
       { class: 'lobby' },
       h('div', { class: 'card' }, h('h2', {}, 'Joueurs connectés'), this.players),
-      h('div', { class: 'card' }, h('h2', {}, 'Parties jouées'), this.games),
+      h(
+        'div',
+        { class: 'card' },
+        h('h2', {}, 'Parties jouées'),
+        h('p', { class: 'muted small-text lobby-note' }, 'Ouvrez une partie pour voir son bilan : appréciation de chaque coup et précision des joueurs.'),
+        this.games,
+      ),
+      h(
+        'div',
+        { class: 'card tool' },
+        h('div', {}, h('h2', {}, 'Importer une partie'), h('p', { class: 'muted' }, 'Récupérez une partie jouée sur Chess.com pour l’analyser.')),
+        h('button', { class: 'btn primary', type: 'button', onclick: onImport }, 'Importer'),
+      ),
+      h(
+        'div',
+        { class: 'card tool' },
+        h('div', {}, h('h2', {}, 'Plateau d’analyse'), h('p', { class: 'muted' }, 'Jouez librement les coups des deux camps : le moteur note chaque coup et évalue la position en direct.')),
+        h('button', { class: 'btn primary', type: 'button', onclick: onAnalyse }, 'Ouvrir le plateau'),
+      ),
     );
   }
 
@@ -75,7 +93,11 @@ export class LobbyScreen {
               'span',
               { class: 'row-main' },
               h('span', { class: 'pairing' }, `${game.white} – ${game.black}`),
-              h('span', { class: 'muted small-text' }, `${reasonLabel(game.reason)} · ${Math.ceil(game.moveCount / 2)} coups · ${dateLabel(game.endedAt)}`),
+              h(
+                'span',
+                { class: 'muted small-text' },
+                [sourceLabel(game.source), reasonLabel(game.reason), `${Math.ceil(game.moveCount / 2)} coups`, dateLabel(game.endedAt)].filter(Boolean).join(' · '),
+              ),
             ),
             h('span', { class: 'chevron', 'aria-hidden': 'true' }, '›'),
           ),

@@ -85,6 +85,30 @@ BISHOP_RAYS = [tuple(_ray(sq, df, dr) for df, dr in _BISHOP_DIRS) for sq in rang
 _ROOK_RIGHTS = {0: "Q", 7: "K", 56: "q", 63: "k"}
 
 
+def attackers(board: list[str | None], square: int, by: str) -> list[int]:
+    """Cases des pièces du camp `by` qui attaquent `square` sur ce plateau."""
+    pawn, knight, bishop, rook, queen, king = "PNBRQK" if by == WHITE else "pnbrqk"
+    found = [target for target in KNIGHT_TARGETS[square] if board[target] == knight]
+    found += [target for target in KING_TARGETS[square] if board[target] == king]
+
+    file = square % 8
+    pawn_rank = square // 8 + (-1 if by == WHITE else 1)
+    if 0 <= pawn_rank < 8:
+        for pawn_file in (file - 1, file + 1):
+            if 0 <= pawn_file < 8 and board[pawn_rank * 8 + pawn_file] == pawn:
+                found.append(pawn_rank * 8 + pawn_file)
+
+    for rays, slider in ((ROOK_RAYS[square], rook), (BISHOP_RAYS[square], bishop)):
+        for ray in rays:
+            for target in ray:
+                piece = board[target]
+                if piece is not None:
+                    if piece == slider or piece == queen:
+                        found.append(target)
+                    break
+    return found
+
+
 class Position:
     """Une position figée. `apply` renvoie une nouvelle position."""
 
@@ -129,8 +153,11 @@ class Position:
         if any(char not in "KQkq" for char in castling):
             raise ValueError("droits de roque invalides")
         ep = None if fields[3] == "-" else parse_square(fields[3])
-        halfmove = int(fields[4]) if len(fields) > 4 else 0
-        fullmove = int(fields[5]) if len(fields) > 5 else 1
+        counters = fields[4:6]
+        if not all(counter.isdigit() for counter in counters):
+            raise ValueError("compteurs de coups invalides")
+        halfmove = int(counters[0]) if counters else 0
+        fullmove = int(counters[1]) if len(counters) > 1 else 1
         return cls(board, fields[1], castling, ep, halfmove, fullmove)
 
     def _placement(self) -> str:

@@ -1,7 +1,5 @@
-// Écran de partie. Il sert aussi bien à jouer (« live ») qu'à relire une partie
-// enregistrée (« review ») : seul change ce qu'on a le droit de faire.
-// C'est ici qu'un futur panneau d'analyse viendra se brancher : il lui suffit
-// de connaître `game.moves` et le demi-coup affiché (`timeline.ply`).
+// Écran de partie : on y joue contre un autre joueur. Une fois la partie
+// terminée, il propose d'en ouvrir le bilan (voir review.js).
 
 import { Board } from '../board/board.js';
 import { h } from '../dom.js';
@@ -9,9 +7,8 @@ import { outcome } from '../labels.js';
 import { Timeline } from '../ui/timeline.js';
 
 export class GameScreen {
-  constructor({ onMove, onResign, onLeave }) {
+  constructor({ onMove, onResign, onReview, onLeave }) {
     this.game = null;
-    this.mode = 'live';
     this.resignArmed = false;
 
     this.board = new Board({ onMove });
@@ -21,7 +18,8 @@ export class GameScreen {
     this.status = h('div', { class: 'status' });
 
     this.resignButton = h('button', { class: 'btn danger', type: 'button', onclick: () => this.resign(onResign) });
-    this.leaveButton = h('button', { class: 'btn primary', type: 'button', onclick: onLeave }, 'Retour au salon');
+    this.reviewButton = h('button', { class: 'btn primary', type: 'button', onclick: () => onReview(this.game.id) }, 'Bilan de la partie');
+    this.leaveButton = h('button', { class: 'btn', type: 'button', onclick: onLeave }, 'Retour au salon');
     const flipButton = h(
       'button',
       {
@@ -44,28 +42,22 @@ export class GameScreen {
         { class: 'side card' },
         this.status,
         this.timeline.el,
-        h('div', { class: 'actions' }, flipButton, this.resignButton, this.leaveButton),
+        h('div', { class: 'actions' }, flipButton, this.resignButton, this.reviewButton, this.leaveButton),
         h('p', { class: 'help' }, '← → pour parcourir les coups, ↑ ↓ pour le début et la fin. Clic droit sur le plateau pour dessiner des flèches.'),
       ),
     );
   }
 
-  show(game, mode) {
-    const fresh = !this.game || this.game.id !== game.id || this.mode !== mode;
+  show(game) {
+    const fresh = !this.game || this.game.id !== game.id;
     // Si on regardait le dernier coup, on suit la partie ; sinon on reste où on est.
-    const following = !fresh && this.timeline.ply === this.game.moves.length;
+    const following = fresh || this.timeline.ply === this.game.moves.length;
     this.game = game;
-    this.mode = mode;
-
-    let ply = this.timeline.ply;
     if (fresh) {
-      this.board.setOrientation(mode === 'live' ? game.you : 'w');
+      this.board.setOrientation(game.you);
       this.armResign(false);
-      ply = mode === 'live' ? game.moves.length : 0; // une relecture commence au début
-    } else if (following) {
-      ply = game.moves.length;
     }
-    this.timeline.setMoves(game.moves, ply);
+    this.timeline.setMoves(game.moves, following ? game.moves.length : this.timeline.ply);
     this.renderPosition();
   }
 
@@ -74,7 +66,7 @@ export class GameScreen {
   }
 
   get playing() {
-    return this.mode === 'live' && this.game.status === 'playing';
+    return this.game.status === 'playing';
   }
 
   renderPosition() {
@@ -100,7 +92,7 @@ export class GameScreen {
 
   fillPlayer(node, color) {
     const { game } = this;
-    const mine = this.mode === 'live' && game.you === color;
+    const mine = game.you === color;
     const toMove = this.playing && game.turn === color;
     const offline = this.playing && !mine && !game.opponentOnline;
     node.classList.toggle('to-move', toMove);
@@ -132,6 +124,8 @@ export class GameScreen {
     this.status.replaceChildren(...[h('h2', {}, title), detail && h('p', {}, detail)].filter(Boolean));
     this.resignButton.hidden = !this.playing;
     this.leaveButton.hidden = this.playing;
+    // Une partie sans aucun coup n'est pas enregistrée : pas de bilan possible.
+    this.reviewButton.hidden = this.playing || !game.moves.length;
   }
 
   // L'abandon demande un second clic, pour éviter les accidents.

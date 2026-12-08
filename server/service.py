@@ -9,8 +9,9 @@ changements partiels.
   hello    {"name"}             la session est reconnue
   lobby    voir Lobby.view_for  joueurs connectés et défis
   game     voir Match.view_for  partie en cours ou tout juste terminée (ou null)
-  archive  null                 la liste des parties enregistrées a changé
+  archive  null                 la liste des parties enregistrées a changé (partie finie ou importée)
   bye      {"reason"}           le flux est fermé par le serveur
+  analysis, review              résultats d'analyse, voir analysis/analyst.py
 """
 
 from __future__ import annotations
@@ -22,7 +23,10 @@ import threading
 import time
 import traceback
 
+from .analysis import Analyst, EngineError, EngineUnavailable
+from .chesscom import ChessCom, ChessComError
 from .config import DISCONNECT_GRACE
+from .importer import game_from_pgn
 from .lobby import Lobby, Player
 from .matches import Match
 from .rules import BLACK_WINS, WHITE, WHITE_WINS, IllegalMove
@@ -47,8 +51,16 @@ def clean_name(raw) -> str:
 
 
 class Service:
-    def __init__(self, store: GameStore, grace: float = DISCONNECT_GRACE):
+    def __init__(
+        self,
+        store: GameStore,
+        analyst: Analyst | None = None,
+        chesscom: ChessCom | None = None,
+        grace: float = DISCONNECT_GRACE,
+    ):
         self.store = store
+        self.analyst = analyst  # None : serveur lancé sans analyse
+        self.chesscom = chesscom  # None : pas de recherche de parties sur Chess.com
         self.grace = grace
         self.lobby = Lobby()
         self.matches: dict[str, Match] = {}
@@ -108,6 +120,7 @@ class Service:
             player.events = None
             player.offline_since = time.monotonic()
             self.lobby.drop_challenges(player)
+            self._stop_analysis(player)
             self._broadcast_lobby()
             self._refresh_opponent(player)
 
@@ -197,6 +210,100 @@ class Service:
             raise ServiceError("Partie introuvable.", 404)
         return game
 
+    # --- Import -----------------------------------------------------------------
+    # Le réseau et la lecture du PGN se font hors du verrou.
+
+    def chesscom_games(self, token, username) -> dict:
+        """Dernières parties d'un joueur de Chess.com, chacune avec son PGN."""
+        self._free_player(token)
+        if self.chesscom is None:
+            raise ServiceError("La recherche sur Chess.com n'est pas activée sur ce serveur.", 503)
+        try:
+            return self.chesscom.recent_games(username)
+        except ChessComError as error:
+            raise ServiceError(str(error), error.status) from None
+
+    def import_pgn(self, token, pgn) -> dict:
+        """Enregistre la partie décrite par un PGN et renvoie son identifiant."""
+        self._free_player(token)
+        try:
+            game = game_from_pgn(pgn)
+        except ValueError as error:
+            raise ServiceError(str(error)) from None
+        with self._lock:
+            if self.store.get(game["id"]) is None:  # déjà importée : on rouvre la même
+                try:
+                    self.store.add(game)
+                except OSError as error:
+                    print(f"[stockage] impossible d'enregistrer la partie {game['id']} : {error}")
+                for player in self.lobby.players.values():
+                    player.send("archive", None)
+        return {"id": game["id"]}
+
+    # --- Analyse ----------------------------------------------------------------
+    # Le moteur travaille hors du verrou : seule l'identification du joueur le prend.
+
+    def analysis_status(self) -> dict:
+        if self.analyst is None:
+            return {"available": False, "engine": None}
+        return self.analyst.status()
+
+    def analysis_position(self, token, fen) -> dict:
+        self._free_player(token)
+        return self._analyse(lambda analyst: analyst.position(fen))
+
+    def analysis_move(self, token, fen, uci) -> dict:
+        self._free_player(token)
+        return self._analyse(lambda analyst: analyst.play(fen, uci))
+
+    def analysis_live(self, token, fen, lines) -> None:
+        player = self._free_player(token)
+        self._analyse(lambda analyst: analyst.start_live(player, fen, lines))
+
+    def analysis_judge(self, token, fen, moves) -> dict:
+        """Appréciation de chaque coup d'une ligne jouée sur le plateau, comme dans un bilan."""
+        player = self._free_player(token)
+        return self._analyse(lambda analyst: analyst.judge(player, fen, moves))
+
+    def analysis_stop(self, token) -> None:
+        """Arrête l'analyse en direct du joueur."""
+        with self._lock:
+            player = self._player(token)
+        if self.analyst is not None:
+            self.analyst.stop_live(player)
+
+    def review(self, token, game_id, start: bool = True) -> dict:
+        """Bilan d'une partie enregistrée : renvoyé s'il existe, lancé sinon."""
+        with self._lock:
+            player = self._player(token)
+        game = self.archived(game_id if isinstance(game_id, str) else "")
+        return self._analyse(lambda analyst: analyst.review(player, game, start))
+
+    def _free_player(self, token) -> Player:
+        """Le joueur, à condition qu'il ne soit pas en train de jouer : ni moteur ni import en partie."""
+        with self._lock:
+            player = self._player(token)
+            if player.match_id:
+                raise ServiceError("L'analyse est indisponible pendant une partie.", 409)
+            return player
+
+    def _analyse(self, action):
+        if self.analyst is None:
+            raise ServiceError("L'analyse n'est pas activée sur ce serveur.", 503)
+        try:
+            return action(self.analyst)
+        except EngineUnavailable as error:
+            raise ServiceError(str(error), 503) from None
+        except EngineError as error:
+            raise ServiceError(str(error), 502) from None
+        except ValueError as error:
+            raise ServiceError(str(error)) from None
+
+    def _stop_analysis(self, player: Player) -> None:
+        """Le joueur n'a plus droit au moteur (déconnexion, partie qui commence)."""
+        if self.analyst is not None:
+            self.analyst.release(player)
+
     # --- Rouages internes (verrou déjà pris) ------------------------------------
 
     def _player(self, token) -> Player:
@@ -221,6 +328,7 @@ class Service:
         for player in (white, black):
             player.match_id = match.id
             self.lobby.drop_challenges(player)
+            self._stop_analysis(player)  # plus de moteur une fois la partie lancée
         self._send_match(match)
         self._broadcast_lobby()
 
@@ -252,6 +360,7 @@ class Service:
         match = self.matches.get(player.match_id)
         if match is not None:
             self._forfeit(match, player, "abandonment")
+        self._stop_analysis(player)
         if player.events is not None:
             player.events.put(None)
             player.events = None

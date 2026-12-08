@@ -1,5 +1,7 @@
 // Annotations dessinées au clic droit : flèches entre deux cases et cercles
 // autour d'une case. Purement visuel, rien n'est envoyé au serveur.
+// S'y ajoutent les « indications » : des flèches posées par l'écran (coups du
+// moteur), que les clics de l'utilisateur n'effacent pas.
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -21,6 +23,7 @@ export class Marks {
     this.arrows = new Map(); // "e2e4" -> couleur
     this.circles = new Map(); // "e4" -> couleur
     this.preview = null; // flèche en cours de tracé : { from, to, color }
+    this.hints = []; // indications : [{ from, to, color, opacity }]
     this.el = document.createElementNS(SVG, 'svg');
     this.el.setAttribute('class', 'marks');
     this.el.setAttribute('viewBox', '0 0 8 8');
@@ -42,6 +45,16 @@ export class Marks {
     this.render();
   }
 
+  setHints(hints) {
+    const same =
+      hints.length === this.hints.length &&
+      hints.every((hint, index) => hint.from === this.hints[index].from && hint.to === this.hints[index].to && hint.color === this.hints[index].color);
+    if (same) return;
+    this.hints = hints;
+    this.render();
+  }
+
+  // Efface ce que l'utilisateur a dessiné (les indications restent).
   clear() {
     if (!this.arrows.size && !this.circles.size && !this.preview) return;
     this.arrows.clear();
@@ -52,6 +65,9 @@ export class Marks {
 
   render() {
     const nodes = [];
+    for (const { from, to, color, opacity = 0.8 } of this.hints) {
+      nodes.push(arrow(this.center(from), this.center(to), color, opacity));
+    }
     for (const [square, color] of this.circles) nodes.push(circle(this.center(square), color));
     for (const [move, color] of this.arrows) {
       nodes.push(arrow(this.center(move.slice(0, 2)), this.center(move.slice(2)), color, 0.85));

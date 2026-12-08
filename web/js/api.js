@@ -1,7 +1,7 @@
 // Liaison avec le serveur : requêtes HTTP et flux d'événements.
 
 const SESSION_KEY = 'chess-analytic.session';
-const EVENTS = ['hello', 'lobby', 'game', 'archive', 'bye'];
+const EVENTS = ['hello', 'lobby', 'game', 'archive', 'bye', 'analysis', 'review'];
 
 // La session vit dans sessionStorage : elle survit à un rechargement de la page,
 // mais chaque onglet a la sienne (pratique pour jouer contre soi-même).
@@ -40,8 +40,8 @@ export class Client {
     this.listeners = new Map();
   }
 
-  // Événements du serveur (hello, lobby, game, archive, bye) et de la liaison :
-  // "link" reçoit "online", "reconnecting" ou "lost".
+  // Événements du serveur (hello, lobby, game, archive, bye, analysis, review) et
+  // de la liaison : "link" reçoit "online", "reconnecting" ou "lost".
   on(event, listener) {
     this.listeners.set(event, listener);
   }
@@ -122,5 +122,50 @@ export class Client {
 
   game(id) {
     return this.request('GET', `/api/games/${encodeURIComponent(id)}`);
+  }
+
+  // --- Analyse ---------------------------------------------------------------
+  // Les résultats du moteur arrivent ensuite par les événements "analysis" et "review".
+
+  // Coups légaux et état d'une position quelconque.
+  position(fen) {
+    return this.request('POST', '/api/analysis/position', { fen });
+  }
+
+  // Joue un coup sur le plateau d'analyse ; renvoie le coup et la position obtenue.
+  analysisMove(fen, uci) {
+    return this.request('POST', '/api/analysis/move', { fen, uci });
+  }
+
+  // Lance l'analyse en direct d'une position (remplace la précédente).
+  analyse(fen, lines = 3) {
+    return this.request('POST', '/api/analysis/live', { fen, lines });
+  }
+
+  stopAnalysis() {
+    return this.request('POST', '/api/analysis/stop', {});
+  }
+
+  // Appréciation de chaque coup d'une ligne jouée sur le plateau, comme dans un bilan :
+  // { moves: [{ class, best, opening }], opening }, ou { replaced: true } si une autre demande a suivi.
+  judge(fen, moves) {
+    return this.request('POST', '/api/analysis/judge', { fen, moves });
+  }
+
+  // Bilan d'une partie enregistrée : renvoyé s'il existe déjà, lancé sinon.
+  review(id) {
+    return this.request('POST', '/api/review', { id });
+  }
+
+  // --- Import ----------------------------------------------------------------
+
+  // Dernières parties d'un joueur de Chess.com : { player, games }, chaque partie avec son PGN.
+  chesscomGames(username) {
+    return this.request('POST', '/api/import/chesscom', { username });
+  }
+
+  // Enregistre la partie décrite par un PGN ; renvoie { id }.
+  importPgn(pgn) {
+    return this.request('POST', '/api/import/pgn', { pgn });
   }
 }

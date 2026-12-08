@@ -13,9 +13,12 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from . import config
+from .analysis import Analyst, EnginePool, find_engine
+from .chesscom import ChessCom
 from .config import GAMES_FILE, HOST, MAX_BODY, PING_INTERVAL, PORT, WEB_DIR
 from .service import Service, ServiceError
-from .storage import GameStore
+from .storage import GameStore, ReviewStore
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -36,6 +39,14 @@ ROUTES = {
     "/api/challenge/decline": lambda service, token, body: service.answer(token, body.get("id"), False),
     "/api/move": lambda service, token, body: service.move(token, body.get("uci")),
     "/api/resign": lambda service, token, body: service.resign(token),
+    "/api/analysis/position": lambda service, token, body: service.analysis_position(token, body.get("fen")),
+    "/api/analysis/move": lambda service, token, body: service.analysis_move(token, body.get("fen"), body.get("uci")),
+    "/api/analysis/live": lambda service, token, body: service.analysis_live(token, body.get("fen"), body.get("lines")),
+    "/api/analysis/judge": lambda service, token, body: service.analysis_judge(token, body.get("fen"), body.get("moves")),
+    "/api/analysis/stop": lambda service, token, body: service.analysis_stop(token),
+    "/api/review": lambda service, token, body: service.review(token, body.get("id"), body.get("start") is not False),
+    "/api/import/chesscom": lambda service, token, body: service.chesscom_games(token, body.get("username")),
+    "/api/import/pgn": lambda service, token, body: service.import_pgn(token, body.get("pgn")),
 }
 
 
@@ -58,6 +69,8 @@ class Handler(BaseHTTPRequestHandler):
             self._stream(parse_qs(url.query).get("token", [""])[0])
         elif path == "/api/games":
             self._call(self.service.archive)
+        elif path == "/api/analysis/status":
+            self._call(self.service.analysis_status)
         elif path.startswith("/api/games/"):
             self._call(lambda: self.service.archived(path.removeprefix("/api/games/")))
         elif path.startswith("/api/"):
@@ -155,14 +168,32 @@ class Server(ThreadingHTTPServer):
             super().handle_error(request, client_address)
 
 
+def build_analyst() -> Analyst:
+    pool = EnginePool(find_engine(config.ENGINE_PATH), config.ENGINE_POOL)
+    return Analyst(
+        pool,
+        ReviewStore(config.REVIEWS_FILE),
+        review_depth=config.REVIEW_DEPTH,
+        review_time_ms=config.REVIEW_TIME_MS,
+        review_workers=config.REVIEW_WORKERS,
+        live_depth=config.LIVE_DEPTH,
+        live_time_ms=config.LIVE_TIME_MS,
+    )
+
+
 def serve(host: str = HOST, port: int = PORT) -> None:
-    service = Service(GameStore(GAMES_FILE))
+    analyst = build_analyst()
+    service = Service(GameStore(GAMES_FILE), analyst, ChessCom())
     service.start_sweeper()
     try:
         server = Server((host, port), service)
     except OSError as error:
         sys.exit(f"Impossible d'ouvrir le port {port} ({error.strerror}). Essayez : python3 run.py {port + 1}")
     print(f"Chess-Analytic est lancé : http://localhost:{port}")
+    if analyst.pool.available:
+        print(f"Analyse : moteur trouvé ({analyst.pool.path}).")
+    else:
+        print("Analyse désactivée : Stockfish est introuvable (sudo apt install stockfish).")
     print("Ctrl+C pour arrêter.")
     try:
         server.serve_forever()
@@ -170,3 +201,4 @@ def serve(host: str = HOST, port: int = PORT) -> None:
         print("\nArrêt du serveur.")
     finally:
         server.server_close()
+        analyst.close()
